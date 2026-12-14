@@ -92,6 +92,50 @@ public class TRFrameReplacement
         }
     }
 
+    // Writes the frames in the layout the engine gives injected animations:
+    // every rotation packed as two words, so Lara's frames are 39 words long
+    // whatever the source level used.
+    public static IEnumerable<TRFrameReplacement> CreateFrom(TR4Level level, TR4Type type, IEnumerable<int> animIndices)
+    {
+        var tempData = InjectionData.Create(level, InjectionType.General, string.Empty);
+        if (!level.Models.TryGetValue(type, out _))
+        {
+            yield break;
+        }
+
+        var flatModel = tempData.Models.Find(m => m.ID == (uint)type);
+        var canonical = CanonicalFrames.Decode(tempData);
+        var replacer = new TRFrameReplacement
+        {
+            ModelID = (uint)type,
+        };
+        foreach (var i in animIndices)
+        {
+            var animIdx = flatModel.Animation + i;
+            var first = canonical.AnimFirstOrdinal[animIdx];
+            var end = animIdx == canonical.AnimFirstOrdinal.Count - 1
+                ? canonical.Frames.Count
+                : canonical.AnimFirstOrdinal[animIdx + 1];
+            var words = new List<ushort>();
+            foreach (var frame in canonical.Frames.GetRange(first, end - first))
+            {
+                words.AddRange([
+                    (ushort)frame.MinX, (ushort)frame.MaxX,
+                    (ushort)frame.MinY, (ushort)frame.MaxY,
+                    (ushort)frame.MinZ, (ushort)frame.MaxZ,
+                    (ushort)frame.OffsetX, (ushort)frame.OffsetY, (ushort)frame.OffsetZ,
+                ]);
+                foreach (var (x, y, z) in frame.Rotations)
+                {
+                    words.Add((ushort)(((ushort)x >> 2 & 0x3FF0) | ((ushort)y >> 12 & 0xF)));
+                    words.Add((ushort)((((ushort)y >> 6 & 0x3F) << 10) | ((ushort)z >> 6 & 0x3FF)));
+                }
+            }
+            replacer.Frames[i] = words;
+        }
+        yield return replacer;
+    }
+
     private static TRFrameReplacement Create(InjectionData tempData, TRModel model, uint type)
     {
         var replacer = new TRFrameReplacement
