@@ -604,6 +604,7 @@ public abstract class LaraBuilder : InjectionBuilder
         FixPoleToStandEnd(lara);
         FixInteractiveHandsFreeAnims(lara);
         AlignTR4CrouchTurn(lara);
+        FixTrainDeath(lara);
         _completeTR4Lara = lara;
         return _completeTR4Lara;
     }
@@ -870,6 +871,35 @@ public abstract class LaraBuilder : InjectionBuilder
             AddChange(anim, TR3LaraState.CrouchRoll, 0, 24, TR3LaraAnim.CrouchRollForwardStart, 0);
             AddChange(anim, TR3LaraState.CrawlIdle, 0, 24, TR3LaraAnim.CrouchToCrawlStart, 0);
         }
+    }
+
+    private static void FixTrainDeath(TRModel lara)
+    {
+        // Keep Lara rolling along the same path for longer, so that she is
+        // lost in the fog before the animation ends. The root offset is a
+        // 16-bit value, which limits how far the roll can go.
+        const int cycleLength = 10;
+        const int cycleOffsetZ = 3510;
+        const int lastFrame = 92;
+
+        var anim = lara.Animations[(int)TR4LaraAnim.TrainDeath];
+        while (anim.Frames.Count <= lastFrame)
+        {
+            var frame = anim.Frames[^cycleLength].Clone();
+            frame.OffsetZ -= cycleOffsetZ;
+            frame.Bounds.MinZ -= cycleOffsetZ;
+            frame.Bounds.MaxZ -= cycleOffsetZ;
+            anim.Frames.Add(frame);
+        }
+        anim.FrameEnd = lastFrame;
+        anim.NextFrame = lastFrame;
+
+        // Pass control to Lua on the final frame, so that it can hide Lara.
+        anim.Commands.Add(new TRFXCommand
+        {
+            FrameNumber = anim.FrameEnd,
+            EffectID = 200,
+        });
     }
 
     protected void ImportSprint<A, S>(TRModel lara, object slideToRunAnim,
