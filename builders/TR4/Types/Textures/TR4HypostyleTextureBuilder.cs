@@ -14,6 +14,12 @@ public class TR4HypostyleTextureBuilder : TextureBuilder
         var level = _control4.Read($"Resources/TR4/{TR4LevelNames.HYPOSTYLE}");
         data.MeshEdits.Add(FixGlassPyramid(level));
 
+        data.MeshEdits.Add(new()
+        {
+            ModelID = (uint)(TR4Type.SceneryBase + 22),
+            FaceRotations = [new() { FaceType = TRMeshFaceType.TexturedQuad, FaceIndex = 30, Rotations = 3 }],
+        });
+
         return [data];
     }
 
