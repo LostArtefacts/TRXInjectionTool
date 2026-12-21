@@ -26,7 +26,18 @@ public class TR4KarnakTextureBuilder : TextureBuilder
         data.MeshEdits.Add(CloseBowl(level.StaticMeshes[TR4Type.SceneryBase + 14].Mesh,
             (uint)(TR4Type.SceneryBase + 14), 0, 8, [22, 30, 38, 46, 54, 62]));
 
+        data.RoomEdits.AddRange(FixNicheWall(level));
+
         return [data];
+    }
+
+    // Gives the east wall of the last niche on the positive z side of room 117
+    // the orange wall painting that its twin on the negative z side uses, in
+    // place of a green corner panel. The rotation stands the painting upright.
+    private static IEnumerable<TRRoomTextureEdit> FixNicheWall(TR4Level level)
+    {
+        yield return Reface(level, 117, TRMeshFaceType.TexturedQuad, TRMeshFaceType.TexturedQuad, 2355, 99);
+        yield return Rotate(117, TRMeshFaceType.TexturedQuad, 99, 3);
     }
 
     // Closes the open ring under a bowl with a fan of triangles. The ring
