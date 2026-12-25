@@ -14,6 +14,7 @@ public class TR4TrainTextureBuilder : TextureBuilder
         var level = _control4.Read($"Resources/TR4/{TR4LevelNames.TRAIN}");
         data.RoomEdits.AddRange(FixConnectors(level, 101));
         data.RoomEdits.AddRange(FixConnectors(level, 92));
+        data.RoomEdits.AddRange(FixLastCarriage());
 
         return [data];
     }
@@ -48,6 +49,31 @@ public class TR4TrainTextureBuilder : TextureBuilder
                     Intensity = connector.Colour,
                 },
             };
+        }
+    }
+
+    // Turns the three faces of the bottom strip of the last carriage by 180
+    // degrees. The middle face first takes the strip texture of the other two.
+    private static IEnumerable<TRRoomTextureEdit> FixLastCarriage()
+    {
+        const short room = 4;
+        const short strip = 3;
+        const short middle = 5;
+        const short end = 9;
+
+        yield return new TRRoomTextureReface
+        {
+            RoomIndex = room,
+            FaceType = TRMeshFaceType.TexturedQuad,
+            SourceRoom = room,
+            SourceFaceType = TRMeshFaceType.TexturedQuad,
+            SourceIndex = strip,
+            TargetIndex = middle,
+        };
+
+        foreach (var face in new[] { strip, middle, end })
+        {
+            yield return Rotate(room, TRMeshFaceType.TexturedQuad, face, 2);
         }
     }
 }
