@@ -1,4 +1,6 @@
+using TRImageControl;
 using TRImageControl.Packing;
+using TRLevelControl;
 using TRLevelControl.Helpers;
 using TRLevelControl.Model;
 using TRXInjectionTool.Control;
@@ -21,6 +23,7 @@ public class TR4ShellCasingBuilder : InjectionBuilder
         var karnak = _control4.Read($"Resources/TR4/{TR4LevelNames.KARNAK}");
         AddCaps(karnak, karnak.Models[TR4Type.Gunshell].Meshes[0]);
         FixShotgunShell(karnak, karnak.Models[TR4Type.Shotgunshell].Meshes[0]);
+        AddBlueShotgunShell(karnak, karnak.Models[TR4Type.Shotgunshell]);
 
         var level = _control4.Read($"Resources/TR4/{TR4LevelNames.KARNAK}");
         ResetLevel(level, 1);
@@ -86,5 +89,34 @@ public class TR4ShellCasingBuilder : InjectionBuilder
         redCap.Vertices[2].X = brass - 1;
         level.ObjectTextures.Add(redCap);
         front.Texture = (ushort)(level.ObjectTextures.Count - 1);
+    }
+
+    private static void AddBlueShotgunShell(TR4Level level, TRModel model)
+    {
+        // Adds a second mesh with the shell in blue, for the wideshot ammo.
+        // The blue texture sits on a page of its own until the packer moves it.
+        var tile = new TRImage(TRConsts.TPageWidth, TRConsts.TPageHeight);
+        tile.Import(new("Resources/TR4/shotgun_shell_blue.png"), new(0, 0));
+        level.Images.Objects.Images32.Add(new() { Pixels = tile.Pixels });
+        level.Images.Objects.Images16.Add(new() { Pixels = tile.ToRGB555() });
+        var atlas = (ushort)(level.Images.Rooms.Count + level.Images.Objects.Count - 1);
+
+        var red = model.Meshes[0];
+        var origin = level.ObjectTextures[red.TexturedRectangles[0].Texture].Position;
+        var blue = red.Clone();
+        var blueTextures = new Dictionary<ushort, ushort>();
+        foreach (var face in blue.TexturedFaces)
+        {
+            if (!blueTextures.TryGetValue(face.Texture, out var texture))
+            {
+                var clone = (TRObjectTexture)level.ObjectTextures[face.Texture].Clone();
+                clone.Atlas = atlas;
+                clone.Position = new(clone.Position.X - origin.X, clone.Position.Y - origin.Y);
+                level.ObjectTextures.Add(clone);
+                texture = blueTextures[face.Texture] = (ushort)(level.ObjectTextures.Count - 1);
+            }
+            face.Texture = texture;
+        }
+        model.Meshes.Add(blue);
     }
 }
