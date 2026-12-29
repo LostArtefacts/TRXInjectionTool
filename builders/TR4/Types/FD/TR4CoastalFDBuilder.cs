@@ -12,6 +12,7 @@ public class TR4CoastalFDBuilder : FDBuilder
         var data = InjectionData.Create(TRGameVersion.TR4, InjectionType.FDFix, "coastal_fd");
         CreateDefaultTests(data, $"TR4/{TR4LevelNames.COASTAL}");
         data.FloorEdits.AddRange(FixSkeletonTriggers());
+        data.FloorEdits.AddRange(BlockLensFlare());
 
         return [data];
     }
@@ -27,5 +28,16 @@ public class TR4CoastalFDBuilder : FDBuilder
             trigger.Mask = 31;
             yield return MakeTrigger(level, 170, 3, z, trigger);
         }
+    }
+
+    // Rooms 154 and 156 have no clear view of the sun, but show the lens flare.
+    private static IEnumerable<TRFloorDataEdit> BlockLensFlare()
+    {
+        var level = _control4.Read($"Resources/TR4/{TR4LevelNames.COASTAL}");
+        return
+        [
+            .. AddRoomFlags([154], TRRoomFlag.SwampOrNoLensflare, level.Rooms),
+            .. AddRoomFlags([156], TRRoomFlag.SwampOrNoLensflare, level.Rooms),
+        ];
     }
 }
